@@ -100,6 +100,7 @@ RETURN
 - **El objetivo lo construyo yo,** porque Contoso no trae presupuesto: es lo vendido el mismo mes del año anterior, por categoría, más un 8 %. Es la regla más habitual en un presupuesto de ventas sencillo y deja claro de dónde sale cada número.
 - **Clientes sin datos personales.** De la tabla de clientes solo uso país, continente, género y grupo de edad.
 - **Ventas por m²** solo cuenta las tiendas físicas que han vendido en el periodo, para que las tiendas cerradas no rebajen la media.
+- **El objetivo solo se compara donde existe.** Está por mes y categoría, así que si se filtra por canal, tienda, producto o cliente la medida `Objetivo` (y con ella el cumplimiento) queda en blanco. Si no, con el filtro «Online» se compararían las ventas online con el objetivo de toda la cadena.
 
 ## Cómo está montado
 

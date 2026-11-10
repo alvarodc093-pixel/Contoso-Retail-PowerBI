@@ -133,8 +133,18 @@ MEDIDAS = [
            ")",
            ENTERO, "1. Ventas", "Puesto de la categoría por ventas dentro de la selección."),
     # --- Objetivos ------------------------------------------------------
-    Medida("Objetivo", "SUM ( objetivos[objetivo] )", USD, "5. Objetivos",
-           "Presupuesto de ventas: mismo mes del año anterior + 8 %."),
+    Medida("Objetivo",
+           "-- El objetivo solo existe por mes y categoría. Si se filtra por tienda, canal,\n"
+           "-- producto o cliente, las ventas se filtran pero el objetivo no: se devuelve\n"
+           "-- en blanco para no comparar las ventas de un canal con el objetivo de todos.\n"
+           "IF (\n"
+           "    ISFILTERED ( tiendas ) || ISFILTERED ( productos ) || ISFILTERED ( clientes ),\n"
+           "    BLANK (),\n"
+           "    SUM ( objetivos[objetivo] )\n"
+           ")",
+           USD, "5. Objetivos",
+           "Presupuesto de ventas: mismo mes del año anterior + 8 %. Solo por fecha y "
+           "categoría: en blanco si se filtra por tienda, canal, producto o cliente."),
     Medida("Desviación vs objetivo", "IF ( NOT ISBLANK ( [Objetivo] ), [Ventas] - [Objetivo] )",
            USD_SIGNO, "5. Objetivos", "Ventas menos objetivo."),
     Medida("Cumplimiento %", "DIVIDE ( [Ventas], [Objetivo] )", PCT, "5. Objetivos",

@@ -186,9 +186,16 @@ table ventas
 		displayFolder: 1. Ventas
 		lineageTag: e7a977dd-092b-51ee-95f3-a2700b29d8ed
 
-	/// Presupuesto de ventas: mismo mes del año anterior + 8 %.
+	/// Presupuesto de ventas: mismo mes del año anterior + 8 %. Solo por fecha y categoría: en blanco si se filtra por tienda, canal, producto o cliente.
 	measure Objetivo =
-			SUM ( objetivos[objetivo] )
+			-- El objetivo solo existe por mes y categoría. Si se filtra por tienda, canal,
+			-- producto o cliente, las ventas se filtran pero el objetivo no: se devuelve
+			-- en blanco para no comparar las ventas de un canal con el objetivo de todos.
+			IF (
+			    ISFILTERED ( tiendas ) || ISFILTERED ( productos ) || ISFILTERED ( clientes ),
+			    BLANK (),
+			    SUM ( objetivos[objetivo] )
+			)
 		formatString: \$#,0;-\$#,0;\$#,0
 		displayFolder: 5. Objetivos
 		lineageTag: 397b5f16-21dd-5b1c-9ad5-c7b645b0254b

@@ -19,4 +19,4 @@ jobs:
         run: |
           python descargar_datos.py
           python preparar_datos.py
-          git diff --stat --exit-code powerbi/datos/cifras_control.json
+          git diff --stat --exit-code powerbi/datos/

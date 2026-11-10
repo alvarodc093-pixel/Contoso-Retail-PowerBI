@@ -246,11 +246,18 @@ IF (
 
 ### Objetivo
 
-Presupuesto de ventas: mismo mes del año anterior + 8 %.
+Presupuesto de ventas: mismo mes del año anterior + 8 %. Solo por fecha y categoría: en blanco si se filtra por tienda, canal, producto o cliente.
 
 ```dax
 Objetivo =
-SUM ( objetivos[objetivo] )
+-- El objetivo solo existe por mes y categoría. Si se filtra por tienda, canal,
+-- producto o cliente, las ventas se filtran pero el objetivo no: se devuelve
+-- en blanco para no comparar las ventas de un canal con el objetivo de todos.
+IF (
+    ISFILTERED ( tiendas ) || ISFILTERED ( productos ) || ISFILTERED ( clientes ),
+    BLANK (),
+    SUM ( objetivos[objetivo] )
+)
 ```
 
 ### Desviación vs objetivo
