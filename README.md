@@ -134,7 +134,7 @@ El informe está guardado en formato **PBIP** (proyecto de Power BI): el modelo 
    - las relaciones van a una clave;
    - los visuales usan campos reales y caben en el lienzo;
    - la preparación de datos da lo esperado en un mini dataset hecho a mano.
-   - Los JSON del informe además se validaron contra los esquemas oficiales de Microsoft.
+4. Los JSON del informe se validaron contra los esquemas oficiales de Microsoft.
 
 ## Cómo abrirlo
 
