@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contoso Retail · Demo del informe de ventas</title>
+<meta name="description" content="Versión web e interactiva del informe de Power BI de Contoso Retail: 224.000 ventas, filtros por año y canal, objetivo, año anterior, categorías, países y productos.">
+<link rel="stylesheet" href="assets/demo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a56db'/%3E%3Crect x='7' y='16' width='4' height='9' fill='white'/%3E%3Crect x='14' y='10' width='4' height='15' fill='white'/%3E%3Crect x='21' y='6' width='4' height='19' fill='white'/%3E%3C/svg%3E">
+<style>
+  .filters { position: sticky; top: 0; z-index: 5; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); }
+  .kpi .k-val { font-size: 1.4rem; }
+  .estado { display: inline-block; font-size: .74rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .estado.ok { background: rgba(10,172,35,.14); color: var(--good-text); }
+  .estado.no { background: rgba(220,60,61,.14); color: var(--critical); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Demo interactiva · Power BI · DAX · SQL</p>
+    <h1>Contoso Retail: cómo van las ventas frente al año anterior y al objetivo</h1>
+    <p class="lead">Versión web del informe de Power BI sobre 224.000 ventas de una cadena de electrónica (2016-2025). Las cifras se calculan con SQL a partir de las mismas tablas del informe y un test comprueba que coinciden con sus medidas DAX.</p>
+    <div class="links">
+      <a class="primary" href="https://github.com/alvarodc093-pixel/Contoso-Retail-PowerBI">Ver el repositorio</a>
+      <a href="https://github.com/alvarodc093-pixel/Contoso-Retail-PowerBI#las-5-p%C3%A1ginas">Capturas del informe en Power BI</a>
+      <a href="https://alvarodc093-pixel.github.io/alvarodc093.github.io/">Portafolio de Álvaro Domingo</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="filters" role="group" aria-label="Filtros">
+    <label>Año<select id="fAnio"></select></label>
+    <label>Canal<span class="seg" id="fCanal">
+      <button type="button" data-v="" aria-pressed="true">Todos</button>
+      <button type="button" data-v="Online" aria-pressed="false">Online</button>
+      <button type="button" data-v="Tienda física" aria-pressed="false">Tiendas físicas</button>
+    </span></label>
+  </div>
+
+  <section><div class="kpis" id="kpis"></div></section>
+
+  <section class="grid2">
+    <div class="viz" id="gMes"><div class="viz-head"><div><h3>Ventas por mes</h3><p id="gMesSub"></p></div></div></div>
+    <div class="viz" id="gAnio"><div class="viz-head"><div><h3>Ventas por año</h3><p>El año elegido, en azul. Pulsa una barra para cambiar de año.</p></div></div></div>
+  </section>
+  <section class="grid2">
+    <div class="viz" id="gCat"><div class="viz-head"><div><h3>Ventas por categoría</h3><p>En el tooltip, crecimiento frente al año anterior.</p></div></div></div>
+    <div class="viz" id="gObj"><div class="viz-head"><div><h3>Cumplimiento del objetivo por categoría</h3><p id="gObjSub">Ventas sobre objetivo. La línea marca el 100 %.</p></div></div></div>
+  </section>
+  <section class="grid2">
+    <div class="viz" id="gPais"><div class="viz-head"><div><h3>Ventas por país de la tienda</h3><p>«Online» es la tienda web.</p></div></div></div>
+    <div class="viz" id="gTop"><div class="viz-head"><div><h3>Los 10 productos que más venden</h3><p id="gTopSub"></p></div></div><div class="viz-body"></div></div>
+  </section>
+  <p class="note">Objetivo de ventas: mismo mes del año anterior + 8 %, por categoría (como en el informe). Solo existe para el total de canales: al filtrar un canal se oculta, igual que hace la medida DAX. Importes en dólares (USD).</p>
+</main>
+
+<footer>
+  <div class="wrap">Datos: Contoso Data Generator V2 de <a href="https://www.sqlbi.com/tools/contoso-data-generator/">SQLBI</a>. Las tablas son las de <code>powerbi/datos/</code>; <code>exportar_demo.py</code> calcula los agregados con DuckDB y <code>tests/test_demo.py</code> los compara con las cifras de control del informe.</div>
+</footer>
+
+<script src="data.js"></script>
+<script src="assets/viz.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = DATOS, F = Viz.F, C = (v) => Viz.css(v);
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const anios = [...new Set(D.kpis.map((k) => k.anio))];
+  const usd = (v) => F.usd(v);
+  const est = { anio: anios[anios.length - 1], canal: "" };
+
+  const selA = document.getElementById("fAnio");
+  selA.innerHTML = anios.slice().reverse().map((a) => `<option>${a}</option>`).join("");
+  selA.addEventListener("change", () => { est.anio = +selA.value; todo(); });
+  document.querySelectorAll("#fCanal button").forEach((b) => b.addEventListener("click", () => {
+    est.canal = b.dataset.v;
+    document.querySelectorAll("#fCanal button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    todo();
+  }));
+
+  const kpi = (anio, canal) => D.kpis.find((k) => k.anio === anio && (k.canal || "") === canal);
+  const iCanal = (c) => D.dims.canal.indexOf(c);
+  /* Suma el cubo con los filtros dados y agrupa por la dimensión pedida */
+  function sumar(filtro, clave) {
+    const out = {};
+    for (const f of D.cubo) {
+      const [anio, mes, canal, cat, pais, ventas, coste] = f;
+      if (filtro.anio != null && anio !== filtro.anio) continue;
+      if (filtro.canal && canal !== iCanal(filtro.canal)) continue;
+      const k = clave(f);
+      out[k] = (out[k] || 0) + ventas;
+    }
+    return out;
+  }
+  function objetivo(anio, por) {
+    const out = {};
+    D.objetivos.filter((o) => o.anio === anio).forEach((o) => { const k = por(o); out[k] = (out[k] || 0) + o.objetivo; });
+    return out;
+  }
+  const delta = (a, b) => (b ? (a / b - 1) * 100 : null);
+  const flecha = (d) => d == null ? "" : `<span class="${d >= 0 ? "delta-up" : "delta-down"}">${d >= 0 ? "▲" : "▼"} ${F.pct(Math.abs(d))}</span> vs ${est.anio - 1}`;
+
+  function pintarKpis() {
+    const k = kpi(est.anio, est.canal), p = kpi(est.anio - 1, est.canal);
+    const margen = (k.ventas - k.coste) / k.ventas * 100;
+    const obj = est.canal ? null : Object.values(objetivo(est.anio, () => 0))[0];
+    const tiles = [
+      ["Ventas", F.usd(k.ventas / 1e6, 2).replace(" $", " M$"), p ? flecha(delta(k.ventas, p.ventas)) : "primer año"],
+      ["Margen bruto", F.pct(margen), p ? `${F.pp(margen - (p.ventas - p.coste) / p.ventas * 100, 1)} vs ${est.anio - 1}` : ""],
+      ["Pedidos", F.num(k.pedidos), p ? flecha(delta(k.pedidos, p.pedidos)) : ""],
+      ["Ticket medio", usd(k.ventas / k.pedidos), p ? flecha(delta(k.ventas / k.pedidos, p.ventas / p.pedidos)) : ""],
+      ["Clientes", F.num(k.clientes), `${F.pct(k.clientes_nuevos / k.clientes * 100, 0)} nuevos`],
+    ];
+    if (!est.canal) tiles.push(["Peso de la web", F.pct(k.online / k.ventas * 100), "de las ventas"]);
+    if (obj) {
+      const c = k.ventas / obj * 100;
+      tiles.push(["Objetivo", F.pct(c), `<span class="estado ${c >= 100 ? "ok" : "no"}" style="margin:0">${c >= 100 ? "✓ cumplido" : "✗ no cumplido"}</span> de ${F.usd(obj / 1e6, 1).replace(" $", " M$")}`]);
+    }
+    document.getElementById("kpis").innerHTML = tiles.map(([l, v, s]) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val">${v}</div><div class="k-sub">${s}</div></div>`).join("");
+  }
+
+  const figs = [];
+  function figuras() {
+    figs.push(Viz.figura("gMes", (c) => {
+      const act = sumar({ anio: est.anio, canal: est.canal }, (f) => f[1]);
+      const ant = sumar({ anio: est.anio - 1, canal: est.canal }, (f) => f[1]);
+      const obj = est.canal ? {} : objetivo(est.anio, (o) => o.mes);
+      const series = [{ nombre: String(est.anio), valores: MESES.map((_, i) => act[i + 1] ?? null), color: C("--s1") }];
+      if (anios.includes(est.anio - 1)) series.push({ nombre: String(est.anio - 1), valores: MESES.map((_, i) => ant[i + 1] ?? null), color: C("--neutral") });
+      if (Object.keys(obj).length) series.push({ nombre: "Objetivo", valores: MESES.map((_, i) => obj[i + 1] ?? null), color: C("--s2"), discontinua: true });
+      document.getElementById("gMesSub").textContent = `${est.anio} frente a ${est.anio - 1}${Object.keys(obj).length ? " y al objetivo" : ""}.`;
+      Viz.lineas(c, { x: MESES, series, fmt: usd });
+    }, () => {
+      const act = sumar({ anio: est.anio, canal: est.canal }, (f) => f[1]);
+      const ant = sumar({ anio: est.anio - 1, canal: est.canal }, (f) => f[1]);
+      const obj = est.canal ? {} : objetivo(est.anio, (o) => o.mes);
+      return { columnas: [{ titulo: "Mes", clave: "m" }, { titulo: String(est.anio), clave: "a", num: true, fmt: usd }, { titulo: String(est.anio - 1), clave: "p", num: true, fmt: usd }, { titulo: "Objetivo", clave: "o", num: true, fmt: usd }],
+        filas: MESES.map((m, i) => ({ m, a: act[i + 1], p: ant[i + 1], o: obj[i + 1] })) };
+    }));
+    figs.push(Viz.figura("gAnio", (c) => {
+      const v = anios.map((a) => kpi(a, est.canal).ventas);
+      Viz.barras(c, { categorias: anios.map(String), fmt: usd, series: [{ nombre: "Ventas", valores: v, color: C("--s1"), colores: anios.map((a) => (a === est.anio ? C("--s1") : C("--neutral"))) }],
+        extraTip: (i) => i ? `<div class="viz-tip-row"><span>vs año anterior</span><b>${F.pct(delta(v[i], v[i - 1]))}</b></div>` : "" });
+      c.querySelectorAll("path.viz-mark").forEach((p) => { p.style.cursor = "pointer"; });
+      c.querySelectorAll("rect").forEach((r, i) => { r.style.cursor = "pointer"; r.addEventListener("click", () => { est.anio = anios[i]; selA.value = est.anio; todo(); }); });
+    }, () => ({ columnas: [{ titulo: "Año", clave: "a" }, { titulo: "Ventas", clave: "v", num: true, fmt: usd }, { titulo: "Pedidos", clave: "p", num: true, fmt: (x) => F.num(x) }, { titulo: "Clientes", clave: "c", num: true, fmt: (x) => F.num(x) }],
+      filas: anios.map((a) => { const k = kpi(a, est.canal); return { a, v: k.ventas, p: k.pedidos, c: k.clientes }; }) })));
+    const porCat = () => {
+      const act = sumar({ anio: est.anio, canal: est.canal }, (f) => f[3]);
+      const ant = sumar({ anio: est.anio - 1, canal: est.canal }, (f) => f[3]);
+      return D.dims.categoria.map((n, i) => ({ n, v: act[i] || 0, p: ant[i] || 0 })).sort((a, b) => b.v - a.v);
+    };
+    figs.push(Viz.figura("gCat", (c) => {
+      const d = porCat();
+      Viz.barras(c, { horizontal: true, categorias: d.map((x) => x.n), anchoEtiqueta: 190, fmt: usd, series: [{ nombre: "Ventas", valores: d.map((x) => x.v), color: C("--s1") }],
+        extraTip: (i) => `<div class="viz-tip-row"><span>vs año anterior</span><b>${d[i].p ? F.pct(delta(d[i].v, d[i].p)) : "—"}</b></div>` });
+    }, () => ({ columnas: [{ titulo: "Categoría", clave: "n" }, { titulo: "Ventas", clave: "v", num: true, fmt: usd }, { titulo: "Año anterior", clave: "p", num: true, fmt: usd }, { titulo: "Variación", valor: (f) => (f.p ? F.pct(delta(f.v, f.p)) : "—"), num: true }], filas: porCat() })));
+    const cumplimiento = () => {
+      const act = sumar({ anio: est.anio }, (f) => D.dims.categoria[f[3]]);
+      const obj = objetivo(est.anio, (o) => o.categoria);
+      return Object.keys(obj).map((n) => ({ n, v: act[n] || 0, o: obj[n], c: (act[n] || 0) / obj[n] * 100 })).sort((a, b) => b.c - a.c);
+    };
+    figs.push(Viz.figura("gObj", (c) => {
+      const d = cumplimiento();
+      const sub = document.getElementById("gObjSub");
+      if (est.canal || !d.length) {
+        sub.textContent = est.canal ? "El objetivo solo existe para el total de canales. Elige «Todos»." : "No hay objetivo en " + est.anio + " (es el primer año).";
+        c.innerHTML = `<p class="note" style="padding:40px 0;text-align:center">${sub.textContent}</p>`;
+        return;
+      }
+      sub.textContent = "Ventas sobre objetivo. La línea marca el 100 %. En naranja, las categorías por debajo.";
+      Viz.barras(c, { horizontal: true, categorias: d.map((x) => x.n), anchoEtiqueta: 190, min: 0, fmt: (v) => F.pct(v), fmtEje: (v) => F.num(v) + " %", etiquetas: true, fmtEtiqueta: (v) => F.pct(v, 0),
+        series: [{ nombre: "Cumplimiento", valores: d.map((x) => x.c), color: C("--s1"), colores: d.map((x) => (x.c >= 100 ? C("--s1") : C("--s2"))) }],
+        lineaRef: { valor: 100, texto: "objetivo" },
+        extraTip: (i) => `<div class="viz-tip-row"><span>Ventas</span><b>${usd(d[i].v)}</b></div><div class="viz-tip-row"><span>Objetivo</span><b>${usd(d[i].o)}</b></div>` });
+    }, () => ({ columnas: [{ titulo: "Categoría", clave: "n" }, { titulo: "Ventas", clave: "v", num: true, fmt: usd }, { titulo: "Objetivo", clave: "o", num: true, fmt: usd }, { titulo: "Cumplimiento", clave: "c", num: true, fmt: (v) => F.pct(v) }], filas: est.canal ? [] : cumplimiento() })));
+    const porPais = () => {
+      const act = sumar({ anio: est.anio, canal: est.canal }, (f) => f[4]);
+      return D.dims.pais.map((n, i) => ({ n, v: act[i] || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+    };
+    figs.push(Viz.figura("gPais", (c) => {
+      const d = porPais();
+      const tot = d.reduce((s, x) => s + x.v, 0);
+      Viz.barras(c, { horizontal: true, categorias: d.map((x) => x.n), anchoEtiqueta: 120, fmt: usd, series: [{ nombre: "Ventas", valores: d.map((x) => x.v), color: C("--s1"), colores: d.map((x) => (x.n === "Online" ? C("--s3") : C("--s1"))) }],
+        extraTip: (i) => `<div class="viz-tip-row"><span>Peso</span><b>${F.pct(d[i].v / tot * 100)}</b></div>` });
+    }, () => ({ columnas: [{ titulo: "País", clave: "n" }, { titulo: "Ventas", clave: "v", num: true, fmt: usd }], filas: porPais() })));
+  }
+
+  function pintarTop() {
+    const filas = D.top.filter((t) => t.anio === est.anio && (t.canal || "") === est.canal);
+    document.getElementById("gTopSub").textContent = `${est.anio}${est.canal ? ", canal " + est.canal.toLowerCase() : ""}.`;
+    Viz.tabla(document.querySelector("#gTop .viz-body"), { columnas: [
+      { titulo: "#", valor: (f) => filas.indexOf(f) + 1, num: true }, { titulo: "Producto", clave: "producto" }, { titulo: "Categoría", clave: "categoria" },
+      { titulo: "Unidades", clave: "unidades", num: true, fmt: (v) => F.num(v) }, { titulo: "Ventas", clave: "ventas", num: true, fmt: usd }], filas });
+  }
+
+  function todo() { pintarKpis(); pintarTop(); figs.forEach((f) => f.pintar()); }
+  figuras();
+  pintarKpis(); pintarTop();
+})();
+</script>
+</body>
+</html>
