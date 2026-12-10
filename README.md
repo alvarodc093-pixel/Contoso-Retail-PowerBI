@@ -1,4 +1,4 @@
-# Contoso Retail — dashboard de ventas en Power BI
+# Contoso Retail: dashboard de ventas en Power BI
 
 **Informe de Power BI de 5 páginas sobre 224.000 líneas de venta de una cadena de electrónica con tiendas en 8 países y tienda online (2016-2025).**
 
@@ -8,7 +8,7 @@
 
 ![Resumen](docs/img/resumen.png)
 
-## En resumen
+## Resumen
 
 - **Problema:** la dirección de una cadena de tiendas necesita saber cómo van las ventas frente al año anterior y frente al presupuesto, qué categorías y tiendas tiran o frenan, y cuánto pesa ya el canal online.
 - **Datos:** [Contoso V2](https://github.com/sql-bi/Contoso-Data-Generator-V2-Data) de SQLBI, el dataset de ventas de referencia para Power BI (licencia MIT). Uso la versión de 100.000 pedidos: 223.974 líneas de venta, 2.517 productos, 74 tiendas y 52.189 clientes.
@@ -157,10 +157,14 @@ pytest -q
 - 2016 empieza en mayo, así que su crecimiento y el objetivo de 2017 no son comparables con el resto.
 - El objetivo es una regla sencilla (año anterior + 8 %). Un presupuesto real tendría en cuenta aperturas, cierres y campañas.
 
+## Demo web
+
+`docs/index.html` es una página estática (HTML, CSS y JavaScript sin dependencias) publicada con GitHub Pages. `python exportar_demo.py` genera sus datos (`docs/data.js`) con el mismo código del análisis.
+
 ## English summary
 
 Five-page Power BI report on 224k sales lines from Contoso V2 (SQLBI, MIT licence), saved as a PBIP project (TMDL and PBIR) so that it can be versioned and tested. It includes a star schema with 7 tables, 28 DAX measures (time intelligence, budget vs actual, new customers, RANKX, sales per m²) and Power Query. The data is prepared with SQL in DuckDB, and the budget is last year's sales plus 8 %. Key findings: 2025 sales fall 7.5 % and reach 85.7 % of budget, the average order value is down 35 % since 2018, and the online store now sells more than all physical stores combined. The DAX results match SQL control figures for all 10 years, and 48 tests check the model, the report definition and the data preparation.
 
-## Demo web
+## Autor
 
-`docs/index.html` es una página estática (HTML, CSS y JavaScript sin dependencias) publicada con GitHub Pages. `python exportar_demo.py` genera sus datos (`docs/data.js`) con el mismo código del análisis.
+Álvaro Domingo Cordón · [LinkedIn](https://www.linkedin.com/in/alvaro-domingo/) · [GitHub](https://github.com/alvarodc093-pixel)
